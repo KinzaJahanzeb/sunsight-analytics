@@ -26,6 +26,7 @@ def fetch_city_data_chunk(city: str, lat: float, lon: float, year: int) -> dict:
         "latitude": lat,
         "start": f"{year}0101",
         "end": f"{year}1231",
+        "time-standard": "UTC",
         "format": "JSON",
     }
 
