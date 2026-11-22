@@ -157,8 +157,8 @@ def load_data() -> pd.DataFrame:
         st.error("No data found. Run `python pipeline.py` first.")
         st.stop()
 
-    # Correct the +5 hour double-shift so Local Solar Time (LST) peaks at 12:00
-    df["timestamp"] = pd.to_datetime(df["timestamp"]) - pd.Timedelta(hours=5)
+    
+    df["timestamp"] = pd.to_datetime(df["timestamp"])
     df["month"] = df["timestamp"].dt.month
     df["hour"] = df["timestamp"].dt.hour
     df["year"] = df["timestamp"].dt.year
