@@ -265,12 +265,12 @@ with tab1:
 # TAB 2 — Daily Cycle
 with tab2:
     st.markdown("### Daily Sunlight Cycle")
-    st.caption("When does sunlight arrive, and how consistent is it? (Local Solar Time)")
+    st.caption("When does sunlight arrive, and how consistent is it? (Pakistan Time)")
     hourly = fdf.groupby(["city", "hour"])["irradiance_allsky"].mean().reset_index()
     
     fig = px.line(hourly, x="hour", y="irradiance_allsky", color="city", 
                   color_discrete_sequence=px.colors.qualitative.Bold,
-                  labels={"hour": "Hour of Day (LST)", "irradiance_allsky": "Irradiance (W/m²)", "city": "City"})
+                  labels={"hour": "Hour of Day (PKT)", "irradiance_allsky": "Irradiance (W/m²)", "city": "City"})
     fig.update_traces(line=dict(width=3))
     fig.update_layout(xaxis=dict(tickmode='linear', tick0=0, dtick=2))
     st.plotly_chart(style(fig, "Mean Hourly Irradiance by City"), use_container_width=True)
