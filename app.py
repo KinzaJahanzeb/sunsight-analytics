@@ -95,15 +95,14 @@ div[data-baseweb="select"] > div {
     color: #f8fafc !important; 
 }
 
-/* Selected City Tags  */
+/* Selected City Tags */
 div[data-baseweb="select"] span {
     background-color: rgba(56, 189, 248, 0.2) !important;
     color: #38bdf8 !important;
     border-radius: 6px !important;
 }
 
-/*Dropdown menu*/
-/* Target the popover wrapper and ALL its children */
+/* Dropdown menu */
 div[data-baseweb="popover"],
 div[data-baseweb="popover"] *,
 div[data-baseweb="popover"] ul,
@@ -113,19 +112,16 @@ div[data-baseweb="popover"] li {
     border-color: #1e293b !important;
 }
 
-/* Force hover state to be blue */
 div[data-baseweb="popover"] li:hover,
 div[data-baseweb="popover"] li[aria-selected="true"] {
     background-color: rgba(56, 189, 248, 0.2) !important;
     color: #f8fafc !important;
 }
 
-/* Select all text color */
 div[data-baseweb="popover"] li:first-child {
     color: #94a3b8 !important;
     border-bottom: 1px solid rgba(56, 189, 248, 0.1) !important;
 }
-
 
 /* Date Picker Calendar */
 div[data-testid="stDateInput"] input {
@@ -147,7 +143,9 @@ div[data-testid="stDateInput"] input {
 
 st.markdown(CUSTOM_CSS, unsafe_allow_html=True)
 
+# ---------------------------------------------------------------------------
 # Loading cached data
+# ---------------------------------------------------------------------------
 @st.cache_data(show_spinner=False)
 def load_data() -> pd.DataFrame:
     if Path(DB_PATH).exists():
@@ -159,13 +157,16 @@ def load_data() -> pd.DataFrame:
         st.error("No data found. Run `python pipeline.py` first.")
         st.stop()
 
-    df["timestamp"] = pd.to_datetime(df["timestamp"])
+    # Correct the +5 hour double-shift so Local Solar Time (LST) peaks at 12:00
+    df["timestamp"] = pd.to_datetime(df["timestamp"]) - pd.Timedelta(hours=5)
     df["month"] = df["timestamp"].dt.month
     df["hour"] = df["timestamp"].dt.hour
     df["year"] = df["timestamp"].dt.year
     return df
 
+# ---------------------------------------------------------------------------
 # Plotly theme helpers
+# ---------------------------------------------------------------------------
 PLOTLY_LAYOUT = dict(
     template="plotly_dark",
     paper_bgcolor="rgba(0,0,0,0)",
@@ -182,12 +183,13 @@ def style(fig: go.Figure, title: str = "") -> go.Figure:
     return fig
 
 
-# Header
+# ---------------------------------------------------------------------------
+# Header & Filters
+# ---------------------------------------------------------------------------
 st.markdown("# Sunsight Analytics: ETL + EDA Pipeline")
 st.markdown("Diagrammatic EDA of 5 years of hourly solar and weather data for Pakistani cities.")
 st.markdown("---")
 
-# Load Data & Build Built-In Filter
 df = load_data()
 all_cities = sorted(df["city"].unique())
 
@@ -221,7 +223,9 @@ with k4:
 
 st.markdown("---")
 
-#Dashboard Tabs
+# ---------------------------------------------------------------------------
+# Dashboard Tabs
+# ---------------------------------------------------------------------------
 tab1, tab2, tab3, tab4, tab5, tab6, tab7 = st.tabs([
     "📊 Data Quality", "🌅 Daily Cycle", "📅 Seasonal Pattern", 
     "🏙️ City Comparison", "☁️ Cloud Effect", "🔗 Correlations", 
@@ -316,9 +320,11 @@ with tab5:
     c1, c2 = st.columns(2)
 
     with c1:
-        ratio = fdf.groupby("city").apply(
-            lambda g: g["irradiance_allsky"].sum() / g["irradiance_clearsky"].sum() if g["irradiance_clearsky"].sum() > 0 else 0
-        ).reset_index(name="transmission").sort_values("transmission")
+        city_totals = fdf.groupby("city")[["irradiance_allsky", "irradiance_clearsky"]].sum()
+        city_totals["transmission"] = (
+            city_totals["irradiance_allsky"] / city_totals["irradiance_clearsky"].replace(0, pd.NA)
+        ).fillna(0)
+        ratio = city_totals.reset_index().sort_values("transmission")
         
         fig = px.bar(ratio, x="transmission", y="city", orientation="h", 
                      color="transmission", color_continuous_scale="Teal", 
@@ -344,7 +350,7 @@ with tab5:
         fig.update_layout(showlegend=False)
         st.plotly_chart(style(fig, "Total Solar Energy: Available vs. Lost"), use_container_width=True)
 
-# TAB 6 - Correlations
+# TAB 6 — Correlations
 with tab6:
     st.markdown("### Correlation Overview")
     st.caption("Which weather variables move together?")
@@ -407,4 +413,4 @@ with tab7:
 
 # Footer
 st.markdown("---")
-st.caption(" Built by: The Dev Girlies - Data: NASA POWER Hourly API ")
+st.caption("Built by: The Dev Girlies - Data: NASA POWER Hourly API")
