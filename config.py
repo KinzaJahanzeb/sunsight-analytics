@@ -1,6 +1,29 @@
 # config.py
 """Central configuration for Solar Power Forecaster ETL + EDA."""
 
+from pydantic_settings import BaseSettings
+
+
+class Settings(BaseSettings):
+    api_base: str = "https://power.larc.nasa.gov/api/temporal/hourly/point"
+    db_path: str = "data/solar_forecaster.db"
+    csv_path: str = "data/solar_forecaster.csv"
+    raw_dir: str = "data/raw"
+    start_year: int = 2020
+    end_year: int = 2024
+
+    model_config = {"env_file": ".env"}
+
+
+settings = Settings()
+
+API_BASE = settings.api_base
+DB_PATH = settings.db_path
+CSV_PATH = settings.csv_path
+RAW_DIR = settings.raw_dir
+START_YEAR = settings.start_year
+END_YEAR = settings.end_year
+
 CITIES = {
     "Karachi":     {"lat": 24.8607, "lon": 67.0011},
     "Lahore":      {"lat": 31.5204, "lon": 74.3587},
@@ -13,9 +36,6 @@ CITIES = {
     "Hyderabad":   {"lat": 25.3960, "lon": 68.3578},
     "Gwadar":      {"lat": 25.1264, "lon": 62.3225},
 }
-
-START_YEAR = 2020
-END_YEAR = 2024
 
 PARAMETERS = [
     "ALLSKY_SFC_SW_DWN",   # All-sky surface shortwave downward irradiance (W/m²)
@@ -38,9 +58,3 @@ COLUMN_MAP = {
 }
 
 NASA_FILL_VALUE = -999.0
-
-API_BASE = "https://power.larc.nasa.gov/api/temporal/hourly/point"
-
-DB_PATH = "data/solar_forecaster.db"
-CSV_PATH = "data/solar_forecaster.csv"
-RAW_DIR = "data/raw"
