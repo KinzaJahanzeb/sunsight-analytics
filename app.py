@@ -251,7 +251,7 @@ with tab1:
         valid_pct = (1 - df.groupby("city")[weather_cols].apply(lambda g: g.isna().mean())) * 100
         valid_reset = valid_pct.reset_index().melt(id_vars="city", var_name="Variable", value_name="Valid %")
         
-        fig = px.bar(valid_reset, x="city", y="Valid %", color="Variable", barmode="stack",
+        fig = px.bar(valid_reset, x="city", y="Valid %", color="Variable", barmode="group",
                      color_discrete_sequence=px.colors.qualitative.Pastel)
         
         fig.update_layout(
