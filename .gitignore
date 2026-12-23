@@ -1,0 +1,14 @@
+# Data files (ignore raw and CSV backup, keep SQLite DB for Streamlit Cloud)
+data/raw/
+*.csv
+
+# Python cache
+__pycache__/
+*.pyc
+venv/
+.venv/
+.ipynb_checkpoints/
+
+# OS files
+.DS_Store
+Thumbs.db
