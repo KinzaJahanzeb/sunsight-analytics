@@ -20,13 +20,14 @@ class WeatherRecord(BaseModel):
     model_config = {"arbitrary_types_allowed": True}
     city: str
     timestamp: pd.Timestamp
-    irradiance_allsky: float = Field(ge=0)
-    irradiance_clearsky: float = Field(ge=0)
-    temperature_c: float
-    humidity_pct: float = Field(ge=0, le=100)
-    wind_speed_ms: float = Field(ge=0)
-    pressure_kpa: float = Field(gt=50, lt=120)
-    rainfall_mm: float = Field(ge=0)
+    # None means NASA had no reading for that hour
+    irradiance_allsky: float | None = Field(ge=0)
+    irradiance_clearsky: float | None = Field(ge=0)
+    temperature_c: float | None
+    humidity_pct: float | None = Field(ge=0, le=100)
+    wind_speed_ms: float | None = Field(ge=0)
+    pressure_kpa: float | None = Field(gt=50, lt=120)
+    rainfall_mm: float | None = Field(ge=0)
 
 
 def _parse_city(raw_path: Path, city: str) -> pd.DataFrame:
@@ -46,7 +47,7 @@ def _parse_city(raw_path: Path, city: str) -> pd.DataFrame:
     df = df.rename(columns=COLUMN_MAP)
 
     # Replace NASA sentinel with NaN
-    df = df.replace(NASA_FILL_VALUE, pd.NA)
+    df = df.astype(float).replace(NASA_FILL_VALUE, float("nan"))
 
     # Drop rows where every weather value is missing
     df = df.dropna(how="all")
@@ -62,19 +63,11 @@ def _validate(df: pd.DataFrame) -> tuple[pd.DataFrame, list[dict]]:
     valid_rows = []
     rejected = []
 
-    df = df.copy()
-    
-    # Fill missing values so Pydantic doesn't crash on pd.NA
-    for col in ["irradiance_allsky", "irradiance_clearsky", "wind_speed_ms", "rainfall_mm"]:
-        df[col] = df[col].fillna(0.0)
-    
-    for col, fallback in [("temperature_c", 25.0), ("humidity_pct", 50.0), ("pressure_kpa", 101.3)]:
-        df[col] = df[col].interpolate().fillna(fallback)
-
     for _, row in df.iterrows():
         record = row.to_dict()
         try:
-            WeatherRecord(**record)
+            # Validate gaps as None, but keep them as missing in the saved data
+            WeatherRecord(**{k: None if pd.isna(v) else v for k, v in record.items()})
             valid_rows.append(record)
         except ValidationError as exc:
             rejected.append({"city": record["city"], "timestamp": record["timestamp"],
